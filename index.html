@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURA - AI Music Generator Studio</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- Chart.js for Live Training Progress -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Tone.js for browser audio synthesis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- @tonejs/midi to parse MIDI files in JavaScript -->
+    <script src="https://unpkg.com/@tonejs/midi"></script>
+</head>
+<body>
+    <!-- Background SVG Vectors for Ambient Atmosphere -->
+    <div class="ambient-glow bg-glow-1"></div>
+    <div class="ambient-glow bg-glow-2"></div>
+    
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="studio-header">
+            <div class="brand">
+                <!-- Vector Synthesizer Icon -->
+                <svg class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2v20M17 5v14M7 9v6M2 12h20" stroke-linecap="round"/>
+                    <circle cx="12" cy="12" r="3" fill="currentColor" fill-opacity="0.2"/>
+                </svg>
+                <div class="brand-text">
+                    <h1>AURA</h1>
+                    <p>AI Generative Music Studio</p>
+                </div>
+            </div>
+            
+            <div class="decor-waves">
+                <!-- Abstract Vector Soundwave -->
+                <svg viewBox="0 0 300 40" width="300" height="40" fill="none" stroke="currentColor" class="wave-svg">
+                    <path d="M0,20 Q15,5 30,20 T60,20 T90,20 T120,20 T150,20 T180,20 T210,20 T240,20 T270,20 T300,20" stroke-width="1.5" stroke-opacity="0.3"/>
+                    <path d="M0,20 Q20,35 40,20 T80,20 T120,20 T160,20 T200,20 T240,20 T280,20 T300,20" stroke-dasharray="3,3" stroke-width="1" stroke-opacity="0.2"/>
+                </svg>
+            </div>
+        </header>
+
+        <!-- MAIN DASHBOARD -->
+        <main class="studio-grid">
+            
+            <!-- COLUMN 1: DATASET & PREPROCESSING -->
+            <section class="studio-panel" id="panel-dataset">
+                <div class="panel-header">
+                    <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
+                        <path d="M6 6h10M6 10h10"/>
+                    </svg>
+                    <h2>1. MIDI Dataset Manager</h2>
+                </div>
+                
+                <div class="panel-content">
+                    <div class="control-group">
+                        <label>Select Training Source</label>
+                        <div class="radio-toggle">
+                            <label class="toggle-btn active">
+                                <input type="radio" name="dataset_source" value="bach" checked>
+                                <span>Bach Chorales (Built-in)</span>
+                            </label>
+                            <label class="toggle-btn">
+                                <input type="radio" name="dataset_source" value="custom">
+                                <span>Custom Uploads</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="custom-uploads-container hidden" id="custom-uploads-section">
+                        <div class="drag-drop-zone" id="drop-zone">
+                            <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <p>Drag & drop MIDI files, or <span>browse</span></p>
+                            <input type="file" id="midi-file-input" accept=".mid,.midi" multiple style="display: none;">
+                        </div>
+                        
+                        <div class="uploaded-list-wrapper">
+                            <h4>Uploaded Files (<span id="uploaded-count">0</span>)</h4>
+                            <ul class="uploaded-list" id="uploaded-files-list">
+                                <!-- Populated dynamically -->
+                                <li class="empty-list-msg">No MIDI files uploaded yet.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="preprocess-action">
+                        <div class="input-inline">
+                            <label for="seq-length-input">Seq Length (Notes)</label>
+                            <input type="number" id="seq-length-input" value="32" min="8" max="128" step="8">
+                        </div>
+                        <button class="btn btn-secondary w-full" id="btn-preprocess">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                            </svg>
+                            Parse & Preprocess MIDI
+                        </button>
+                    </div>
+
+                    <div class="dataset-stats hidden" id="dataset-stats-box">
+                        <h3>Dataset Prepared</h3>
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <span class="stat-val" id="stat-vocab">0</span>
+                                <span class="stat-lbl">Unique Notes</span>
+                            </div>
+                            <div class="stat-card">
+                                <span class="stat-val" id="stat-sequences">0</span>
+                                <span class="stat-lbl">Sequences</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUMN 2: DEEP LEARNING MODEL & TRAINING -->
+            <section class="studio-panel" id="panel-training">
+                <div class="panel-header">
+                    <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                    <h2>2. LSTM Model Hyperparameters & Training</h2>
+                </div>
+                
+                <div class="panel-content">
+                    <div class="hyperparams-grid">
+                        <div class="input-group">
+                            <label for="input-epochs">Epochs</label>
+                            <input type="number" id="input-epochs" value="20" min="1" max="500">
+                        </div>
+                        <div class="input-group">
+                            <label for="input-batch">Batch Size</label>
+                            <input type="number" id="input-batch" value="64" min="8" max="256" step="8">
+                        </div>
+                        <div class="input-group">
+                            <label for="input-lr">Learning Rate</label>
+                            <input type="number" id="input-lr" value="0.005" step="0.001" min="0.0001" max="0.1">
+                        </div>
+                        <div class="input-group">
+                            <label for="input-hidden">Hidden Units</label>
+                            <input type="number" id="input-hidden" value="256" step="64" min="64" max="512">
+                        </div>
+                    </div>
+                    
+                    <div class="training-controls">
+                        <button class="btn btn-primary" id="btn-train-start" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                                <path d="m5 3 14 9-14 9V3z"/>
+                            </svg>
+                            Start Training
+                        </button>
+                        <button class="btn btn-danger hidden" id="btn-train-stop">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                                <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                            </svg>
+                            Stop Training
+                        </button>
+                    </div>
+
+                    <div class="training-monitor hidden" id="training-monitor-box">
+                        <div class="monitor-metrics">
+                            <div class="metric">
+                                <span class="metric-val" id="monitor-epoch">0 / 0</span>
+                                <span class="metric-lbl">Epoch</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-val text-neon-pink" id="monitor-loss">0.0000</span>
+                                <span class="metric-lbl">Loss</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-val" id="monitor-pct">0%</span>
+                                <span class="metric-lbl">Progress</span>
+                            </div>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill" id="monitor-progress-bar" style="width: 0%;"></div>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="lossChart" height="130"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MIDDLE ROW - SPANNING PANEL: GENERATOR & PLAYBACK -->
+            <section class="studio-panel col-span-2" id="panel-playback">
+                <div class="panel-header">
+                    <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 18V5l12-2v13"/>
+                        <circle cx="6" cy="18" r="3"/>
+                        <circle cx="18" cy="16" r="3"/>
+                    </svg>
+                    <h2>3. AI Composition & Synthesis Studio</h2>
+                </div>
+                
+                <div class="panel-content playback-layout">
+                    <!-- Generation Controls -->
+                    <div class="gen-settings">
+                        <h3>AI Composer Settings</h3>
+                        <div class="control-grid-row">
+                            <div class="input-group">
+                                <label for="gen-length">Length (Notes)</label>
+                                <input type="number" id="gen-length" value="120" min="20" max="500">
+                            </div>
+                            <div class="input-group">
+                                <label for="gen-temp">Creativity (Temp)</label>
+                                <div class="slider-container">
+                                    <input type="range" id="gen-temp" min="0.2" max="2.0" step="0.1" value="1.0">
+                                    <span class="slider-val" id="gen-temp-val">1.0</span>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="gen-tempo">Tempo (BPM)</label>
+                                <input type="number" id="gen-tempo" value="120" min="40" max="240">
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-glow w-full" id="btn-generate" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
+                                <path d="m12 3-1.912 5.886L4.2 9.088l4.9 3.56L7.188 18.5 12 15l4.813 3.5-1.912-5.85 4.9-3.56-5.888-.202L12 3z"/>
+                            </svg>
+                            Generate New Melodies
+                        </button>
+                    </div>
+
+                    <!-- Synthesis Audio Player -->
+                    <div class="synth-player">
+                        <div class="player-hud">
+                            <div class="track-info">
+                                <span class="track-title" id="player-track-name">No track generated</span>
+                                <span class="track-notes" id="player-track-notes">-</span>
+                            </div>
+                            <div class="player-time" id="player-time-display">00:00 / 00:00</div>
+                        </div>
+                        
+                        <div class="player-seek-container">
+                            <input type="range" id="player-seekbar" min="0" max="100" value="0" disabled>
+                        </div>
+                        
+                        <div class="player-controls">
+                            <!-- Play/Pause -->
+                            <button class="play-btn" id="btn-play-pause" disabled>
+                                <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="m8 5 10 7-10 7V5z"/>
+                                </svg>
+                                <svg class="pause-icon hidden" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                                </svg>
+                            </button>
+                            
+                            <!-- Synth Preset Selector -->
+                            <div class="preset-selector">
+                                <label for="synth-preset">Voice Preset</label>
+                                <select id="synth-preset">
+                                    <option value="warm-piano">Warm Rhodes Piano</option>
+                                    <option value="neon-lead">80s Neon Lead Synth</option>
+                                    <option value="ambient-pad">Ambient Astral Pad</option>
+                                    <option value="music-box">Crystal Music Box</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Recording button -->
+                            <button class="btn btn-secondary" id="btn-record-audio" disabled>
+                                <span class="record-indicator"></span>
+                                Record Audio (WAV)
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Beautiful Interactive Visualizer Canvas -->
+                    <div class="visualizer-container">
+                        <canvas id="visualizerCanvas"></canvas>
+                        <div class="visualizer-overlay" id="visualizer-overlay-msg">
+                            Play generated music to start visualization
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BOTTOM ROW - SPANNING PANEL: ARCHIVE & DOWNLOADS -->
+            <section class="studio-panel col-span-2" id="panel-archive">
+                <div class="panel-header">
+                    <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+                    </svg>
+                    <h2>Generated Composers Archive</h2>
+                </div>
+                
+                <div class="panel-content">
+                    <div class="table-wrapper">
+                        <table class="archive-table">
+                            <thead>
+                                <tr>
+                                    <th>Composition ID</th>
+                                    <th>Generated At</th>
+                                    <th>Size</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="archive-table-body">
+                                <tr class="empty-archive-row">
+                                    <td colspan="4">No compositions generated yet. Complete step 3 to start saving files.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="studio-footer">
+            <p>Designed and Built by Antigravity AI &bull; Pair Programmed with User &bull; 2026</p>
+        </footer>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
